@@ -56,6 +56,13 @@ public class MainWindowViewModel : ViewModelBase
     private IBrush _sourceStatusBrush = Brushes.Transparent;
     private IBrush _targetStatusBrush = Brushes.Transparent;
     private string _connectionSummary = "";
+    private bool _trustServerCertificateWarningVisible;
+
+    public bool TrustServerCertificateWarningVisible
+    {
+        get => _trustServerCertificateWarningVisible;
+        set => this.RaiseAndSetIfChanged(ref _trustServerCertificateWarningVisible, value);
+    }
 
     /// <summary>ViewModel del tab "Genera Script" (export DDL + dati su file .sql).</summary>
     public ScriptGenerationViewModel ScriptGeneration { get; } = new();

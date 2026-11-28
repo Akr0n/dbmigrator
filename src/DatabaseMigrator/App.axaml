@@ -23,8 +23,11 @@
                      <SolidColorBrush x:Key="AppDanger">#f85149</SolidColorBrush>
                      <SolidColorBrush x:Key="AppDangerBackground">#3a1015</SolidColorBrush>
                      <SolidColorBrush x:Key="AppDangerText">#ffa198</SolidColorBrush>
-                     <SolidColorBrush x:Key="AppDangerBadge">#da3633</SolidColorBrush>
-                     <SolidColorBrush x:Key="AppSelectionOverlay">#1f6feb33</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppDangerBadge">#da3633</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarning">#d29922</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarningBackground">#3a2a0a</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarningText">#e3b341</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppSelectionOverlay">#1f6feb33</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogInfo">#e0e0e0</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogWarning">#ff9800</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogError">#ef5350</SolidColorBrush>
@@ -48,8 +51,11 @@
                      <SolidColorBrush x:Key="AppDanger">#d1242c</SolidColorBrush>
                      <SolidColorBrush x:Key="AppDangerBackground">#ffebe9</SolidColorBrush>
                      <SolidColorBrush x:Key="AppDangerText">#d1242c</SolidColorBrush>
-                     <SolidColorBrush x:Key="AppDangerBadge">#cf222e</SolidColorBrush>
-                     <SolidColorBrush x:Key="AppSelectionOverlay">#0969da26</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppDangerBadge">#cf222e</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarning">#9a6700</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarningBackground">#fff8c5</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppWarningText">#9a6700</SolidColorBrush>
+                      <SolidColorBrush x:Key="AppSelectionOverlay">#0969da26</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogInfo">#1f2328</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogWarning">#9a6700</SolidColorBrush>
                      <SolidColorBrush x:Key="AppLogError">#cf222e</SolidColorBrush>
