@@ -128,14 +128,7 @@ public static class RuntimeOptionsProvider
             options.Logging.LogDirectory = logDirEnv;
         }
 
-        var trustFromEnv = Environment.GetEnvironmentVariable("DBMIGRATOR_TRUST_SERVER_CERTIFICATE");
         options.Security.TrustServerCertificateByDefault = GetBoolEnv("DBMIGRATOR_TRUST_SERVER_CERTIFICATE", options.Security.TrustServerCertificateByDefault);
-        if (trustFromEnv == "True")
-        {
-            System.Diagnostics.Debug.WriteLine(
-                "[RuntimeOptionsProvider] TrustServerCertificate enabled via DBMIGRATOR_TRUST_SERVER_CERTIFICATE env var — " +
-                "connections will accept any server certificate (MITM risk).");
-        }
 
         options.Security.AllowPlaintextConfigFallback = GetBoolEnv("DBMIGRATOR_ALLOW_PLAINTEXT_CONFIG_FALLBACK", options.Security.AllowPlaintextConfigFallback);
     }
