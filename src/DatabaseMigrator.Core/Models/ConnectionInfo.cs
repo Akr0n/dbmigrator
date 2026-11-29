@@ -57,13 +57,9 @@ public class ConnectionInfo
         // Se username è vuoto, usa Integrated Security (connessione trusted)
         if (string.IsNullOrWhiteSpace(Username))
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"[ConnectionInfo] SQL Server target {Server}:{Port}/{Database} (IntegratedSecurity=True, TrustServerCertificate={trustOption})");
             return $"Server={Server},{Port};Database={Database};Integrated Security=true;Encrypt=True;TrustServerCertificate={trustOption};";
         }
 
-        System.Diagnostics.Debug.WriteLine(
-            $"[ConnectionInfo] SQL Server target {Server}:{Port}/{Database} (SqlAuth, TrustServerCertificate={trustOption})");
         return $"Server={Server},{Port};Database={Database};User Id={Username};Password={Password};Encrypt=True;TrustServerCertificate={trustOption};";
     }
 
@@ -85,7 +81,6 @@ public class ConnectionInfo
             // the certificate chain and that it was issued for this host.
             builder.SslMode = TrustServerCertificate ? SslMode.Require : SslMode.VerifyFull;
         }
-        System.Diagnostics.Debug.WriteLine($"[ConnectionInfo] PostgreSQL target {Server}:{Port}/{Database}");
         return builder.ConnectionString;
     }
 
@@ -125,7 +120,6 @@ public class ConnectionInfo
             cs += "DBA Privilege=SYSDBA;";
         }
         
-        System.Diagnostics.Debug.WriteLine($"[ConnectionInfo] Oracle target {Server}:{Port}/{Database}");
         return cs;
     }
 

@@ -600,6 +600,20 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
     }
 
     /// <summary>
+    /// Estimates how many rows fit in one Oracle INSERT batch without exceeding the 32767-byte string literal limit.
+    /// Uses a heuristic based on column count and average value length.
+    /// </summary>
+    internal static int EstimateOracleRowsPerBatch(IReadOnlyList<string> columns, int batchSize)
+    {
+        const int maxBytes = 32000; // leave headroom for overhead
+        int overhead = $"INSERT INTO SCHEMA.TABLE (C1, C2) VALUES (V1, V2);".Length; // ~45 chars
+        int avgValueLength = 20; // rough average for formatted SQL value (quotes, escaping, etc.)
+        int rowLength = columns.Count * avgValueLength + overhead;
+        int rows = Math.Min(batchSize, maxBytes / Math.Max(1, rowLength));
+        return Math.Max(1, rows);
+    }
+
+    /// <summary>
     /// The user the owner test compares schemas with: the session's own user as the server reports it (SELECT USER), else the
     /// typed user name as Oracle would log it in, which for an unquoted name means upper-cased.
     /// </summary>
@@ -1146,9 +1160,10 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
                                         xmlColumns = Enumerable.Range(0, reader.FieldCount).Where(i => targetXml.Contains(reader.GetName(i))).ToArray();
                                 }
                                 // A statement with too many values cannot be compiled by SQL Server: a wide table gets fewer rows per INSERT.
+                                // Oracle has a 32767-byte limit per string literal: estimate row length and cap rowsPerStatement to stay under it.
                                 int rowsPerStatement = target.DatabaseType == DatabaseType.SqlServer
                                     ? RowsPerInsertStatement(columnNames.Count, _batchSize)
-                                    : _batchSize;
+                                    : EstimateOracleRowsPerBatch(columnNames, _batchSize);
                                 if (rowsPerStatement < _batchSize)
                                     Log($"[MigrateTableAsync] {table.Schema}.{table.TableName} has {columnNames.Count} columns: {rowsPerStatement} rows per INSERT instead of {_batchSize}, so that SQL Server can compile each statement");
                                 var batchRows = new List<object?[]>(rowsPerStatement);
@@ -1713,12 +1728,12 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
     /// Formatta un valore .NET come letterale SQL per il dialetto indicato.
     /// Quando <paramref name="unicodeStringLiterals"/> è true e il dialetto è SQL Server,
     /// i letterali stringa vengono prefissati con N per preservare l'Unicode (negli script su file e nei caricamenti diretti).
-    /// Quando <paramref name="oracleLineBreaksAsChr"/> è true e il dialetto è Oracle, CR e LF dentro una stringa diventano
-    /// <c>||CHR(13)||</c> / <c>||CHR(10)||</c>: SQL*Plus chiude lo statement a una riga "/" (e, se non impostato, a una riga vuota)
-    /// anche dentro un letterale, quindi un a-capo grezzo spezzerebbe l'INSERT di uno script.
+    /// Quando <paramref name="oracleLineBreaksAsChr"/> è true e il dialetto è Oracle, CR, LF e altri caratteri di controllo
+    /// (ASCII 0–31) dentro una stringa diventano <c>||CHR(n)||</c>: SQL*Plus chiude lo statement a una riga "/" o su una riga vuota,
+    /// e i null byte corrompono lo script. I letterali Oracle corti senza control char restano semplici virgolette singole.
     /// </summary>
     internal string FormatSqlValue(DatabaseType dbType, object? value, bool unicodeStringLiterals = false,
-        bool oracleLineBreaksAsChr = false)
+        bool oracleLineBreaksAsChr = true)
     {
         if (value == null || value is DBNull)
             return "NULL";
@@ -1728,7 +1743,7 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
             string s => unicodeStringLiterals && dbType == DatabaseType.SqlServer
                 ? $"N'{EscapeSqlString(s)}'"
                 : oracleLineBreaksAsChr && dbType == DatabaseType.Oracle
-                    && (s.Length > OracleScriptPiece || s.IndexOfAny(LineBreakChars) >= 0)
+                    && (NeedsOracleScriptLiteral(s))
                     ? OracleScriptLiteral(s)
                     : $"'{EscapeSqlString(s)}'",
             bool b => dbType switch
@@ -1809,6 +1824,23 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
 
     private static readonly char[] LineBreakChars = ['\r', '\n'];
 
+    /// <summary>
+    /// Returns true when an Oracle string literal needs CHR()-encoded pieces (line breaks or any control character 0–31).
+    /// Tab (ASCII 9) and space are safe inside a single-quoted literal; everything else below 32 can break SQL*Plus.
+    /// </summary>
+    private static bool NeedsOracleScriptLiteral(string s) =>
+        s.Length > OracleScriptPiece || s.IndexOfAny(LineBreakChars) >= 0 || HasControlChar(s);
+
+    private static bool HasControlChar(string s)
+    {
+        for (int i = 0; i < s.Length; i++)
+        {
+            int c = s[i];
+            if (c < 32 && c is not ('\t' or ' ')) return true;
+        }
+        return false;
+    }
+
     private static readonly System.Text.RegularExpressions.Regex XmlDeclaration =
         new(@"^\s*<\?xml\s[^>]*?\?>\s*", System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -1845,7 +1877,7 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
     internal static int Utf8Bytes(string text) => System.Text.Encoding.UTF8.GetByteCount(text);
 
     /// <summary>
-    /// A string literal for an Oracle script: every CR and LF is written as CHR(13) / CHR(10), the text in pieces of at most
+    /// A string literal for an Oracle script: every control character (ASCII 0–31) is written as CHR(n), the text in pieces of at most
     /// <see cref="OracleScriptPiece"/> characters, all joined with ||. SQL*Plus ignores a line of more than 4999 bytes (and
     /// still exits with 0), so after a || the literal goes on to a new physical line once the current one is over
     /// <see cref="OracleScriptLineBudget"/> bytes: a line break outside the quotes is just white space to Oracle. A value of up to
@@ -1896,10 +1928,10 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
             }
 
             var c = value[i];
-            if (c == '\r' || c == '\n')
+            if (c < 32)
             {
                 FlushText();
-                Piece(c == '\r' ? "CHR(13)" : "CHR(10)");
+                Piece($"CHR({(int)c})");
                 continue;
             }
 

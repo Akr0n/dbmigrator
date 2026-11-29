@@ -21,7 +21,7 @@ public class ConnectionsLayoutTests
             window.FindControl<TabControl>("MainTabControl")!.SelectedIndex = 0;
             var scroller = await Ui.WaitForAsync(
                 () => window.FindControl<ScrollViewer>("ConnectionsScroll"), "the connections scroll viewer");
-            var content = Assert.IsType<Grid>(scroller.Content);
+            var content = Assert.IsType<StackPanel>(scroller.Content);
             content.Measure(new Size(1352, double.PositiveInfinity));
             // 900 window − ~150 chrome (OS title, menu, tab headers, status bar) − 32 grid margins.
             Assert.True(content.DesiredSize.Height <= 700,

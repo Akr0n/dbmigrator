@@ -34,8 +34,14 @@ namespace DatabaseMigrator.Views;
         bool trustByDefault = RuntimeOptionsProvider.Current.Security.TrustServerCertificateByDefault;
         SourceTrustServerCertificateCheckBox.IsChecked = trustByDefault;
         TargetTrustServerCertificateCheckBox.IsChecked = trustByDefault;
+        TrustWarningBanner.IsVisible = trustByDefault;
         Loaded += OnWindowLoaded;
         Opened += OnOpened; // here, not in InitializeViewModel: that runs after Loaded, when Opened has already been raised
+    }
+
+    private void OnTrustCheckboxToggled(object? sender, RoutedEventArgs e)
+    {
+        TrustWarningBanner.IsVisible = SourceTrustServerCertificateCheckBox.IsChecked == true || TargetTrustServerCertificateCheckBox.IsChecked == true;
     }
 
     private async void OnWindowLoaded(object? sender, RoutedEventArgs e)

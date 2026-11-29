@@ -733,7 +733,7 @@ public class ScriptGenerationService : DatabaseServiceBase
                 DatabaseService.StripXmlDeclarations(values, xmlColumns);
 
                 var formattedValues = values.Select(v =>
-                    _databaseService.FormatSqlValue(dialect, v, unicodeStringLiterals: true, oracleLineBreaksAsChr: true)).ToList();
+                    _databaseService.FormatSqlValue(dialect, v, unicodeStringLiterals: true)).ToList();
                 string formatted = dialect == DatabaseType.Oracle ? JoinForSqlPlus(formattedValues) : string.Join(", ", formattedValues);
                 batch.Add(formatted);
                 batchBytes += formatted.Length;

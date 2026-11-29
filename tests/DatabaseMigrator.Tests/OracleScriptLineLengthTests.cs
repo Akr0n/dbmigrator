@@ -17,7 +17,7 @@ public class OracleScriptLineLengthTests
     private const int MaxLine = 2600;
 
     private static string Literal(string value) =>
-        new DatabaseService().FormatSqlValue(DatabaseType.Oracle, value, unicodeStringLiterals: true, oracleLineBreaksAsChr: true);
+        new DatabaseService().FormatSqlValue(DatabaseType.Oracle, value, unicodeStringLiterals: true);
 
     // SQL*Plus measures a line in bytes (a line of 1700 CJK characters is over its limit), so the tests do too.
     private static int LongestLine(string text) => text.Split('\n').Max(line => Encoding.UTF8.GetByteCount(line.TrimEnd('\r')));
