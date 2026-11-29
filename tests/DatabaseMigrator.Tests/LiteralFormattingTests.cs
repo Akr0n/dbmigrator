@@ -45,7 +45,7 @@ public class LiteralFormattingTests
     // ── scripts for Oracle: SQL*Plus ends a statement at a "/" line and, by default, at a blank line ──
 
     private static string OracleScriptLiteral(string value) =>
-        new DatabaseService().FormatSqlValue(DatabaseType.Oracle, value, unicodeStringLiterals: true, oracleLineBreaksAsChr: true);
+        new DatabaseService().FormatSqlValue(DatabaseType.Oracle, value, unicodeStringLiterals: true);
 
     [Theory]
     [InlineData("a\nb", "'a'||CHR(10)||'b'")]
@@ -61,15 +61,15 @@ public class LiteralFormattingTests
     public void OracleScriptLiteral_WithoutLineBreaks_IsAnOrdinaryLiteral() => Assert.Equal("'plain text'", OracleScriptLiteral("plain text"));
 
     [Fact]
-    public void OracleLiteral_KeepsRawLineBreaksUnlessAskedOtherwise() =>
-        Assert.Equal("'a\nb'", new DatabaseService().FormatSqlValue(DatabaseType.Oracle, "a\nb")); // the live path is unchanged
+    public void OracleLiteral_KeepsRawLineBreaksWhenExplicitlyDisabled() =>
+        Assert.Equal("'a\nb'", new DatabaseService().FormatSqlValue(DatabaseType.Oracle, "a\nb", oracleLineBreaksAsChr: false)); // live migration path stays unchanged
 
     [Theory]
     [InlineData(DatabaseType.SqlServer)]
     [InlineData(DatabaseType.PostgreSQL)]
     public void LineBreaksInOtherDialects_AreLeftAlone(DatabaseType dialect)
     {
-        string literal = new DatabaseService().FormatSqlValue(dialect, "a\nb", unicodeStringLiterals: true, oracleLineBreaksAsChr: true);
+        string literal = new DatabaseService().FormatSqlValue(dialect, "a\nb", unicodeStringLiterals: true);
 
         Assert.Contains("a\nb", literal);
         Assert.DoesNotContain("CHR(", literal);

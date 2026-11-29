@@ -281,7 +281,7 @@
                                                     ToolTip.Tip="Mostra/nascondi password"/>
                                         </Grid>
                                     </StackPanel>
-                                    <CheckBox x:Name="SourceTrustServerCertificateCheckBox">
+                                    <CheckBox x:Name="SourceTrustServerCertificateCheckBox" Checked="OnTrustCheckboxToggled" Unchecked="OnTrustCheckboxToggled">
                                         <TextBlock Text="Accetta certificato server (SSL) — SQL Server in container, PostgreSQL con certificato autofirmato; per Oracle salta solo il controllo del nome" FontSize="11" TextWrapping="Wrap"/>
                                     </CheckBox>
                                     <CheckBox x:Name="SourceRequireEncryptionCheckBox">
@@ -338,7 +338,7 @@
                                                     ToolTip.Tip="Mostra/nascondi password"/>
                                         </Grid>
                                     </StackPanel>
-                                    <CheckBox x:Name="TargetTrustServerCertificateCheckBox">
+                                    <CheckBox x:Name="TargetTrustServerCertificateCheckBox" Checked="OnTrustCheckboxToggled" Unchecked="OnTrustCheckboxToggled">
                                         <TextBlock Text="Accetta certificato server (SSL) — SQL Server in container, PostgreSQL con certificato autofirmato; per Oracle salta solo il controllo del nome" FontSize="11" TextWrapping="Wrap"/>
                                     </CheckBox>
                                     <CheckBox x:Name="TargetRequireEncryptionCheckBox">

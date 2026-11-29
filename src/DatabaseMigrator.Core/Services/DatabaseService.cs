@@ -1718,7 +1718,7 @@ public class DatabaseService : DatabaseServiceBase, IDatabaseService
     /// anche dentro un letterale, quindi un a-capo grezzo spezzerebbe l'INSERT di uno script.
     /// </summary>
     internal string FormatSqlValue(DatabaseType dbType, object? value, bool unicodeStringLiterals = false,
-        bool oracleLineBreaksAsChr = false)
+        bool oracleLineBreaksAsChr = true)
     {
         if (value == null || value is DBNull)
             return "NULL";
