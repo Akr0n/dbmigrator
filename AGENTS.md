@@ -59,8 +59,9 @@ C:\Users\feder\OneDrive\Lavoro\_progetti_personali\_obsidian\Progetti\dbmigrator
 con data, cosa è stato chiesto, cosa è stato modificato e come è stato verificato,
 in italiano, massimo 5 righe.
 
-## Uso di CodeGraph
-Per capire il codice usa PRIMA gli strumenti codegraph (codegraph_context, codegraph_explore) invece di leggere molti file. Leggi un file intero solo quando devi modificarlo.
+## Uso dei tool
+- Per trovare codice, simboli e chiamate usa CodeGraph prima di leggere file interi.
+- Se un errore di build/test non si risolve al primo tentativo, cerca su SOFA prima di riprovare.
 
 ## Documentazione (leggere solo quando serve)
 - Struttura o nuovi moduli: docs/ARCHITECTURE.md
