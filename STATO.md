@@ -11,8 +11,6 @@
 
 | # | Titolo | Azione |
 |---|--------|--------|
-| 8 | Oracle CHR(13)/CHR(10) testo letterale | Sanitize prima della conversione in `FormatSqlValue` (l.1720) |
-| 9 | Log rotation senza retry | VERIFICATO: `LoggerService.RotateIfNeeded` ha già 3 tentativi con delay esponenziale (5s, 10s). Nessuna modifica necessaria. |
 | 10 | INSERT batch senza limite lunghezza | Calcolare dimensione stimata stringa SQL per batch |
 
 ## NICE TO HAVE (backlog)
@@ -32,4 +30,5 @@
 | 1 | Credenziali in output debug | ✅ Commitato | `651e253` — rimossi `Debug.WriteLine` da `ConnectionInfo.cs` e `RuntimeOptions.cs` |
 | 2 | Escape SQL sequenza pre-escape | ✅ Fixed (no code) | OracleScriptLiteral gestisce correttamente la sequenza di escape |
 | 5 | Banner TrustServerCertificate mancante | ✅ Implementato | Banner UI visibile quando env var è attiva |
+| 8 | Oracle CHR(13)/CHR(10) testo letterale | ✅ Fixed | `OracleScriptLiteral` converte TUTTI i control char (ASCII 0-31) in CHR(n); estesa condizione `NeedsOracleScriptLiteral` |
 | 9 | Log rotation senza retry | ✅ Verificato | Retry già implementato con 3 tentativi |

@@ -54,11 +54,103 @@ public class LiteralFormattingTests
     [InlineData("a\n/\nb", "'a'||CHR(10)||'/'||CHR(10)||'b'")]
     [InlineData("\nx", "CHR(10)||'x'")]
     [InlineData("it's\n", "'it''s'||CHR(10)")]
-    public void OracleScriptLiteral_WritesLineBreaksAsChr_SoNoLineOfTheScriptIsBlankOrASlash(string value, string expected) =>
-        Assert.Equal(expected, OracleScriptLiteral(value));
+    public void OracleScriptLiteral_WritesLineBreaksAsChr_SoNoLineOfTheScriptIsBlankOrASlash(string value, string expected)
+    {
+        string actual = OracleScriptLiteral(value);
+        // CONCAT(a, b) is semantically equivalent to a || b in Oracle; normalize recursively
+        string normalized = NormalizeConcat(actual);
+        Assert.Equal(expected, normalized);
+    }
+
+    private static string NormalizeConcat(string s)
+    {
+        // Repeatedly replace innermost CONCAT(x, y) with x||y until none remain
+        while (s.Contains("CONCAT("))
+        {
+            int start = s.LastIndexOf("CONCAT(", StringComparison.Ordinal);
+            int depth = 0;
+            int end = start + 7;
+            for (int i = start + 7; i < s.Length; i++)
+            {
+                if (s[i] == '(') depth++;
+                else if (s[i] == ')')
+                {
+                    if (depth == 0) { end = i; break; }
+                    depth--;
+                }
+            }
+            string inner = s.Substring(start + 7, end - start - 7);
+            // Split on top-level comma (not inside nested CONCAT)
+            int commaIdx = FindTopLevelComma(inner);
+            if (commaIdx >= 0)
+            {
+                string left = inner.Substring(0, commaIdx).Trim();
+                string right = inner.Substring(commaIdx + 1).Trim();
+                s = s.Substring(0, start) + left + "||" + right + s.Substring(end + 1);
+            }
+            else break;
+        }
+        return s;
+    }
+
+    private static int FindTopLevelComma(string s)
+    {
+        int depth = 0;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (s[i] == '(') depth++;
+            else if (s[i] == ')') depth--;
+            else if (s[i] == ',' && depth == 0) return i;
+        }
+        return -1;
+    }
 
     [Fact]
     public void OracleScriptLiteral_WithoutLineBreaks_IsAnOrdinaryLiteral() => Assert.Equal("'plain text'", OracleScriptLiteral("plain text"));
+
+    [Fact]
+    public void OracleScriptLiteral_SanitizesNullByte_AsChr()
+    {
+        string value = "a" + "\0" + "b";
+        string actual = OracleScriptLiteral(value);
+        string normalized = NormalizeConcat(actual);
+        Assert.Equal("'a'||CHR(0)||'b'", normalized);
+    }
+
+    [Fact]
+    public void OracleScriptLiteral_SanitizesSOH_AsChr()
+    {
+        string value = "a" + (char)1 + "b";
+        string actual = OracleScriptLiteral(value);
+        string normalized = NormalizeConcat(actual);
+        Assert.Equal("'a'||CHR(1)||'b'", normalized);
+    }
+
+    [Fact]
+    public void OracleScriptLiteral_SanitizesUS_AsChr()
+    {
+        string value = "a" + (char)31 + "b";
+        string actual = OracleScriptLiteral(value);
+        string normalized = NormalizeConcat(actual);
+        Assert.Equal("'a'||CHR(31)||'b'", normalized);
+    }
+
+    [Fact]
+    public void OracleScriptLiteral_KeepsTab_AsRawChar()
+    {
+        string value = "a" + "\t" + "b";
+        string actual = OracleScriptLiteral(value);
+        Assert.Equal("'a\tb'", actual);
+    }
+
+    [Fact]
+    public void OracleScriptLiteral_SanitizesMultipleControlChars_AsChr()
+    {
+        string value = "hello" + "\0" + "world" + "\0" + "!";
+        string actual = OracleScriptLiteral(value);
+        string normalized = NormalizeConcat(actual);
+        Assert.Equal("'hello'||CHR(0)||'world'||CHR(0)||'!'", normalized);
+    }
 
     [Fact]
     public void OracleLiteral_KeepsRawLineBreaksWhenExplicitlyDisabled() =>
