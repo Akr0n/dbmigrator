@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using DatabaseMigrator.Core.Models;
 
 namespace DatabaseMigrator.Core.Services;
@@ -25,6 +26,33 @@ public static class LoggerService
     private static string ErrorLogPath => Path.Combine(LogDirectory, "error.log");
     private static long MaxFileSizeBytes => LoggingOptions.MaxFileSizeMb * 1024L * 1024L;
 
+    // Masks credential material that may leak into logs through raw exception messages
+    // (SECURITY.md rule #7): connection-string "Password=..."/"pwd=..." values (plain or
+    // double-quoted, e.g. Oracle TNS) and Oracle "IDENTIFIED BY ..." DDL clauses.
+    private static readonly Regex PasswordAssignmentRegex = new(
+        @"(?i)\b(password|pwd)\s*=\s*(""[^""]*""|[^;\s)]+)",
+        RegexOptions.Compiled);
+
+    private static readonly Regex IdentifiedByRegex = new(
+        @"(?i)\bidentified\s+by\s+(""[^""]*""|[^\s;)]+)",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Replaces password-like values with '***' so raw exception text written to
+    /// debug.log / error.log never contains readable credentials.
+    /// </summary>
+    internal static string ScrubSecrets(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return text ?? string.Empty;
+
+        var scrubbed = PasswordAssignmentRegex.Replace(text, match =>
+            $"{match.Groups[1].Value}=***");
+        scrubbed = IdentifiedByRegex.Replace(scrubbed, _ =>
+            "IDENTIFIED BY ***");
+        return scrubbed;
+    }
+
     /// <summary>
     /// Raised after each log write. Subscribers must handle cross-thread dispatch themselves.
     /// </summary>
@@ -41,7 +69,7 @@ public static class LoggerService
             EnsureLogDirectoryExists();
 
             var now = DateTime.Now;
-            var fullMessage = $"{now:yyyy-MM-dd HH:mm:ss.fff} - {message}\n";
+            var fullMessage = $"{now:yyyy-MM-dd HH:mm:ss.fff} - {ScrubSecrets(message)}\n";
 
             lock (LockObject)
             {
@@ -72,14 +100,14 @@ public static class LoggerService
             EnsureLogDirectoryExists();
 
             var now = DateTime.Now;
-            var fullMessage = $"{now:yyyy-MM-dd HH:mm:ss.fff} - ERROR: {message}";
+            var fullMessage = $"{now:yyyy-MM-dd HH:mm:ss.fff} - ERROR: {ScrubSecrets(message)}";
             if (exception != null)
             {
-                fullMessage += $"\nException: {exception.GetType().Name}: {exception.Message}";
-                fullMessage += $"\nStack Trace: {exception.StackTrace}";
+                fullMessage += $"\nException: {exception.GetType().Name}: {ScrubSecrets(exception.Message)}";
+                fullMessage += $"\nStack Trace: {ScrubSecrets(exception.StackTrace)}";
                 if (exception.InnerException != null)
                 {
-                    fullMessage += $"\nInner Exception: {exception.InnerException.Message}";
+                    fullMessage += $"\nInner Exception: {ScrubSecrets(exception.InnerException.Message)}";
                 }
             }
             fullMessage += "\n\n";
@@ -96,8 +124,8 @@ public static class LoggerService
 
             // Compact message for UI (no stack trace)
             var uiMessage = exception != null
-                ? $"{message} — {exception.GetType().Name}: {exception.Message}"
-                : message;
+                ? $"{ScrubSecrets(message)} — {exception.GetType().Name}: {ScrubSecrets(exception.Message)}"
+                : ScrubSecrets(message);
             try { MessageLogged?.Invoke(new LogEntry { Timestamp = now, Level = LogLevel.Error, Message = uiMessage }); }
             catch { /* Never let UI subscribers crash the logging pipeline */ }
         }
