@@ -4,7 +4,7 @@
 
 | # | Titolo | Azione |
 |---|--------|--------|
-| 20 | Release GitHub v1.0.85/v1.0.86 con exe rotto | Le release self-contained dal 18/11/2026 (post-migrazione .NET 11) contengono l'ibrido TFM `net11.0` + pin runtime 10.0.13: crash all'avvio verificato sull'exe v1.0.86 (0xE0434352, `FileNotFoundException: System.Runtime 11.0.0.0`). Ri-pubblicare la release dopo il commit del fix #19. **2026-12-12: exe ri-pubblicato localmente e smoke test OK (release\DatabaseMigrator.exe, runtimeconfig embedded 11.0.0); manca solo il publish della release GitHub (workflow release.yml channel=stable su main)** |
+| 20 | Release GitHub v1.0.85/v1.0.86 con exe rotto | Le release self-contained dal 18/11/2026 (post-migrazione .NET 11) contengono l'ibrido TFM `net11.0` + pin runtime 10.0.13: crash all'avvio verificato sull'exe v1.0.86 (0xE0434352, `FileNotFoundException: System.Runtime 11.0.0.0`). Ri-pubblicare la release dopo il commit del fix #19. **2026-12-12: exe ri-pubblicato localmente e smoke test OK; ✅ chiuso — release GitHub v1.0.88 pubblicata (workflow release.yml channel=stable su main, PR #124)** |
 | 2 | Escape SQL sequenza pre-escape | VERIFICATO: OracleScriptLiteral fa split su `||` PRIMA di chiamare EscapeSqlString, quindi la logica è già corretta. Nessuna modifica necessaria. |
 | 5 | Banner TrustServerCertificate mancante | IMPLEMENTATO: banner UI in Connections tab che mostra quando `DBMIGRATOR_TRUST_SERVER_CERTIFICATE=true`. File modificati: `MainWindow.axaml`, `MainWindow.axaml.cs`, `App.axaml`, `ConnectionsLayoutTests.cs` |
 
